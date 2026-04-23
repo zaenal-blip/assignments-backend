@@ -21,15 +21,17 @@ export class TaskService {
                 activities: true,
                 event: { select: { id: true, name: true } },
                 project: { select: { id: true, name: true } },
-                regularJob: { select: { id: true, name: true } }
+                regularJob: true
             },
             orderBy: { createdAt: "desc" }
         });
+        // Run self-reset check for regular tasks
+        const checkedTasks = await this.checkAndResetTasks(tasks);
         // Calculate progress for each task
-        const tasksWithProgress = tasks.map((task) => {
+        const tasksWithProgress = checkedTasks.map((task) => {
             const totalActivities = task.activities.length;
             const completedActivities = task.activities.filter((a) => a.completed).length;
-            const progress = totalActivities > 0 ? (completedActivities / totalActivities) * 100 : 0;
+            const progress = totalActivities > 0 ? (completedActivities / totalActivities) * 100 : (task.progress || 0);
             return {
                 ...task,
                 progress: Math.round(progress),
@@ -40,6 +42,53 @@ export class TaskService {
             data: tasksWithProgress,
             meta: { page, take, total }
         };
+    };
+    /**
+     * Specifically for regular tasks, check if they need reset based on frequency
+     */
+    checkAndResetTasks = async (tasks) => {
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        const resetPromises = tasks.map(async (task) => {
+            if (task.sourceType !== "REGULAR" || !task.regularJob)
+                return task;
+            const job = task.regularJob;
+            let shouldReset = false;
+            const lastUpdate = new Date(task.updatedAt);
+            if (job.frequency === "DAILY" && lastUpdate < todayStart) {
+                shouldReset = true;
+            }
+            else if (job.frequency === "WEEKLY" && lastUpdate < weekStart) {
+                shouldReset = true;
+            }
+            else if (job.frequency === "MONTHLY" && lastUpdate < monthStart) {
+                shouldReset = true;
+            }
+            if (shouldReset && (task.progress > 0 || task.status !== "TODO")) {
+                // Reset task in DB
+                await this.prisma.task.update({
+                    where: { id: task.id },
+                    data: { status: "TODO", progress: 0 }
+                });
+                // Reset activities in DB
+                await this.prisma.activity.updateMany({
+                    where: { taskId: task.id },
+                    data: { completed: false }
+                });
+                // Update parent job progress if all its tasks were reset (optional but good for consistency)
+                // For now, just return reset task object
+                return {
+                    ...task,
+                    status: "TODO",
+                    progress: 0,
+                    activities: task.activities.map((a) => ({ ...a, completed: false }))
+                };
+            }
+            return task;
+        });
+        return await Promise.all(resetPromises);
     };
     getTaskById = async (id) => {
         const task = await this.prisma.task.findUnique({
@@ -57,7 +106,7 @@ export class TaskService {
         }
         const totalActivities = task.activities.length;
         const completedActivities = task.activities.filter((a) => a.completed).length;
-        const progress = totalActivities > 0 ? (completedActivities / totalActivities) * 100 : 0;
+        const progress = totalActivities > 0 ? (completedActivities / totalActivities) * 100 : (task.progress || 0);
         return {
             ...task,
             progress: Math.round(progress),

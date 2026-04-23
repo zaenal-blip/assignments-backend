@@ -13,8 +13,8 @@ export class UserRouter {
     initRoutes = () => {
         this.router.get("/me", authenticate, this.userController.getProfile);
         this.router.patch("/me", authenticate, upload.single("avatar"), this.userController.updateProfile);
-        this.router.get("/", authenticate, authorize("LEADER", "SPV", "DPH", "TMMIN"), this.userController.getUsers);
-        this.router.get("/:id", authenticate, authorize("LEADER", "SPV", "DPH", "TMMIN"), this.userController.getUser);
+        this.router.get("/", authenticate, this.userController.getUsers);
+        this.router.get("/:id", authenticate, this.userController.getUser);
         this.router.post("/", authenticate, authorize("TMMIN"), this.userController.createUser);
         this.router.patch("/:id", authenticate, authorize("TMMIN"), this.userController.updateUser);
         this.router.delete("/:id", authenticate, authorize("TMMIN"), this.userController.deleteUser);
