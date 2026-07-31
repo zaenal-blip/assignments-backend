@@ -217,6 +217,7 @@ model QccParticipant {
   singkatan   String?
   area        String?
   code        String    @unique
+  tableNo     String?
   status      String    @default("Waiting") // "Waiting", "Checked In"
   checkInTime DateTime?
   createdAt   DateTime  @default(now())

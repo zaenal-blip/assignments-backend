@@ -28,6 +28,7 @@ async function main() {
       singkatan: row['SINGKATAN'],
       area: row['AREA'],
       code: row['CODE'],
+      tableNo: row['Table No'] ? String(row['Table No']) : null,
       status: 'Waiting'
     })).filter((p: any) => p.name && p.code); // Basic validation
 
