@@ -210,3 +210,17 @@ model HoshinKPI {
 
   @@map("hoshin_kpis")
 }
+
+model QccParticipant {
+  id          Int       @id @default(autoincrement())
+  name        String    @map("nama")
+  singkatan   String?
+  area        String?
+  code        String    @unique
+  status      String    @default("Waiting") // "Waiting", "Checked In"
+  checkInTime DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("qcc_participants")
+}

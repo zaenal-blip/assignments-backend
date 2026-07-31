@@ -1,0 +1,2 @@
+-- This is a dummy migration file to satisfy Prisma's drift detection
+-- The changes are already in the database.

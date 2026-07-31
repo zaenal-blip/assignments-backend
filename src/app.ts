@@ -39,7 +39,9 @@ import { HoshinService } from "./modules/hoshin/hoshin.service.js";
 import { HoshinController } from "./modules/hoshin/hoshin.controller.js";
 import { HoshinRouter } from "./modules/hoshin/hoshin.router.js";
 
-
+import { QccService } from "./modules/qcc/qcc.service.js";
+import { QccController } from "./modules/qcc/qcc.controller.js";
+import { QccRouter } from "./modules/qcc/qcc.router.js";
 const PORT = process.env.PORT || 8000;
 
 export class App {
@@ -101,6 +103,7 @@ export class App {
     const regularJobService = new RegularJobService(prismaClient);
     const notificationService = new NotificationService(prismaClient);
     const hoshinService = new HoshinService(prismaClient);
+    const qccService = new QccService(prismaClient);
 
     // Controllers
     const authController = new AuthController(authService);
@@ -111,6 +114,7 @@ export class App {
     const notificationController = new NotificationController(notificationService);
     const personalJobController = new PersonalJobController(taskService);
     const hoshinController = new HoshinController(hoshinService);
+    const qccController = new QccController(qccService);
 
     const userService = new UserService(prismaClient);
     const userController = new UserController(userService);
@@ -124,6 +128,7 @@ export class App {
     const regularJobRouter = new RegularJobRouter(regularJobController);
     const notificationRouter = new NotificationRouter(notificationController);
     const hoshinRouter = new HoshinRouter(hoshinController);
+    const qccRouter = new QccRouter(qccController);
 
     // Manual Personal Job Router Setup (Simplification)
     const personalJobRouter = express.Router();
@@ -144,6 +149,7 @@ export class App {
     this.app.use("/users", userRouter.getRouter());
     this.app.use("/personal-jobs", personalJobRouter);
     this.app.use("/hoshin", hoshinRouter.getRouter());
+    this.app.use("/qcc", qccRouter.getRouter());
   };
 
   private handleError = () => {
